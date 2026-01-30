@@ -1,0 +1,164 @@
+-- Hide and Seek GUI Script
+-- made by Ecernity
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+
+local plr = Players.LocalPlayer
+
+-- Character handler (ANTI RESET)
+local char, hum, hrp
+local function setupChar(c)
+	char = c
+	hum = c:WaitForChild("Humanoid")
+	hrp = c:WaitForChild("HumanoidRootPart")
+end
+setupChar(plr.Character or plr.CharacterAdded:Wait())
+plr.CharacterAdded:Connect(setupChar)
+
+------------------------------------------------
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "HideSeekGui"
+gui.ResetOnSpawn = false
+gui.Parent = game.CoreGui
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.fromScale(0.35, 0.45)
+main.Position = UDim2.fromScale(0.325, 0.25)
+main.BackgroundColor3 = Color3.fromRGB(35,35,35)
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+
+-- Toggle GUI
+UIS.InputBegan:Connect(function(i,g)
+	if g then return end
+	if i.KeyCode == Enum.KeyCode.RightShift then
+		main.Visible = not main.Visible
+	end
+end)
+
+-- Title
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0.15,0)
+title.BackgroundTransparency = 1
+title.Text = "Hide and seek gui script"
+title.TextColor3 = Color3.fromRGB(170,170,170)
+title.Font = Enum.Font.GothamBold
+title.TextScaled = true
+
+-- Credit
+local credit = Instance.new("TextLabel", main)
+credit.Size = UDim2.new(1,0,0.1,0)
+credit.Position = UDim2.new(0,0,0.9,0)
+credit.BackgroundTransparency = 1
+credit.Text = "made by Ecernity"
+credit.TextColor3 = Color3.fromRGB(120,120,120)
+credit.Font = Enum.Font.Gotham
+credit.TextScaled = true
+
+-- Button maker
+local function makeBtn(text, y)
+	local b = Instance.new("TextButton", main)
+	b.Size = UDim2.new(0.8,0,0.12,0)
+	b.Position = UDim2.new(0.1,0,y,0)
+	b.BackgroundColor3 = Color3.fromRGB(55,55,55)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextScaled = true
+	b.BorderSizePixel = 0
+	return b
+end
+
+local flyBtn = makeBtn("FLY SUPER", 0.2)
+local noclipBtn = makeBtn("NOCLIP", 0.35)
+local chamsBtn = makeBtn("CHAMS ESP", 0.5)
+
+------------------------------------------------
+-- FLY (ANTI RESET)
+local flying = false
+local bv, bg
+
+flyBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	if flying and hrp then
+		bv = Instance.new("BodyVelocity", hrp)
+		bg = Instance.new("BodyGyro", hrp)
+		bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+		bg.MaxTorque = Vector3.new(9e9,9e9,9e9)
+
+		RunService.RenderStepped:Connect(function()
+			if flying and hrp then
+				local cam = workspace.CurrentCamera
+				bv.Velocity = cam.CFrame.LookVector * 90
+				bg.CFrame = cam.CFrame
+			end
+		end)
+	else
+		if bv then bv:Destroy() end
+		if bg then bg:Destroy() end
+	end
+end)
+
+------------------------------------------------
+-- NOCLIP (ANTI RESET)
+local noclip = false
+noclipBtn.MouseButton1Click:Connect(function()
+	noclip = not noclip
+end)
+
+RunService.Stepped:Connect(function()
+	if noclip and char then
+		for _,v in pairs(char:GetDescendants()) do
+			if v:IsA("BasePart") then
+				v.CanCollide = false
+			end
+		end
+	end
+end)
+
+------------------------------------------------
+-- CHAMS (Highlight)
+local chamsOn = false
+local highlights = {}
+
+local function addChams(p)
+	if p ~= plr and p.Character then
+		local h = Instance.new("Highlight")
+		h.FillColor = Color3.fromRGB(255,0,0)
+		h.OutlineColor = Color3.fromRGB(255,255,255)
+		h.FillTransparency = 0.5
+		h.Parent = p.Character
+		highlights[p] = h
+	end
+end
+
+local function clearChams()
+	for _,h in pairs(highlights) do
+		if h then h:Destroy() end
+	end
+	table.clear(highlights)
+end
+
+chamsBtn.MouseButton1Click:Connect(function()
+	chamsOn = not chamsOn
+	if chamsOn then
+		for _,p in pairs(Players:GetPlayers()) do
+			addChams(p)
+		end
+	else
+		clearChams()
+	end
+end)
+
+Players.PlayerAdded:Connect(function(p)
+	if chamsOn then
+		p.CharacterAdded:Connect(function()
+			task.wait(1)
+			addChams(p)
+		end)
+	end
+end)
